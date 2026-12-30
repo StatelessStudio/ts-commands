@@ -1,38 +1,45 @@
-import 'jasmine';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+	type Mock,
+	type MockInstance,
+} from 'vitest';
 import { LoadingIndicator } from '../../src/loading-indicator';
 
 describe('LoadingIndicator', () => {
 	let loadingIndicator: LoadingIndicator;
-	let write: jasmine.Spy;
-	let cursorTo: jasmine.Spy;
-	let clearLine: jasmine.Spy;
-	let moveCursor: jasmine.Spy;
-	const properties = [
-		'isTTY', 'cursorTo', 'clearLine', 'moveCursor',
-	] as const;
+	let write: MockInstance<typeof process.stdout.write>;
+	let cursorTo: Mock<(column: number) => void>;
+	let clearLine: Mock<(direction: number) => void>;
+	let moveCursor: Mock<(dx: number, dy: number) => void>;
+	const properties = ['isTTY', 'cursorTo', 'clearLine', 'moveCursor'] as const;
 	let descriptors: (PropertyDescriptor | undefined)[];
 
 	beforeEach(() => {
-		descriptors = properties.map(property =>
+		descriptors = properties.map((property) =>
 			Object.getOwnPropertyDescriptor(process.stdout, property)
 		);
-		cursorTo = jasmine.createSpy('cursorTo');
-		clearLine = jasmine.createSpy('clearLine');
-		moveCursor = jasmine.createSpy('moveCursor');
+		cursorTo = vi.fn();
+		clearLine = vi.fn();
+		moveCursor = vi.fn();
 		Object.defineProperties(process.stdout, {
 			isTTY: { configurable: true, value: true },
 			cursorTo: { configurable: true, value: cursorTo },
 			clearLine: { configurable: true, value: clearLine },
 			moveCursor: { configurable: true, value: moveCursor },
 		});
-		write = spyOn(process.stdout, 'write').and.returnValue(true);
-		jasmine.clock().install();
+		write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+		vi.useFakeTimers();
 		loadingIndicator = new LoadingIndicator();
 	});
 
 	afterEach(() => {
 		loadingIndicator.stop(true);
-		jasmine.clock().uninstall();
+		vi.useRealTimers();
 		properties.forEach((property, index) => {
 			const descriptor = descriptors[index];
 			if (descriptor) {
@@ -42,31 +49,32 @@ describe('LoadingIndicator', () => {
 				Reflect.deleteProperty(process.stdout, property);
 			}
 		});
+		vi.restoreAllMocks();
 	});
 
 	it('should redraw frames at column zero on the current row', () => {
 		loadingIndicator.start('Loading...');
 		expect(cursorTo).toHaveBeenCalledBefore(clearLine);
 		expect(clearLine).toHaveBeenCalledBefore(write);
-		jasmine.clock().tick(300);
+		vi.advanceTimersByTime(300);
 
-		expect(write.calls.allArgs()).toEqual([
+		expect(write.mock.calls).toEqual([
 			['| Loading... '],
 			['/ Loading... '],
 			['- Loading... '],
 			['\\ Loading... '],
 		]);
-		expect(cursorTo.calls.allArgs()).toEqual([[0], [0], [0], [0]]);
-		expect(clearLine.calls.allArgs()).toEqual([[0], [0], [0], [0]]);
+		expect(cursorTo.mock.calls).toEqual([[0], [0], [0], [0]]);
+		expect(clearLine.mock.calls).toEqual([[0], [0], [0], [0]]);
 		expect(moveCursor).not.toHaveBeenCalled();
 	});
 
 	it('should retain updated messages on subsequent frames', () => {
 		loadingIndicator.start('Loading...');
 		loadingIndicator.updateMessage('Processing...');
-		jasmine.clock().tick(100);
+		vi.advanceTimersByTime(100);
 
-		expect(write.calls.allArgs()).toEqual([
+		expect(write.mock.calls).toEqual([
 			['| Loading... '],
 			['| Processing... '],
 			['/ Processing... '],
@@ -79,20 +87,20 @@ describe('LoadingIndicator', () => {
 	it('should clear the current row and cancel animation when stopped', () => {
 		loadingIndicator.start('Loading...');
 		loadingIndicator.stop();
-		jasmine.clock().tick(500);
+		vi.advanceTimersByTime(500);
 
-		expect(cursorTo.calls.allArgs()).toEqual([[0], [0]]);
-		expect(clearLine.calls.allArgs()).toEqual([[0], [0]]);
-		expect(write).toHaveBeenCalledOnceWith('| Loading... ');
+		expect(cursorTo.mock.calls).toEqual([[0], [0]]);
+		expect(clearLine.mock.calls).toEqual([[0], [0]]);
+		expect(write).toHaveBeenCalledExactlyOnceWith('| Loading... ');
 		expect(moveCursor).not.toHaveBeenCalled();
 	});
 
 	it('should finish with a newline when keeping output', () => {
 		loadingIndicator.start('Loading...');
 		loadingIndicator.stop(false);
-		jasmine.clock().tick(500);
+		vi.advanceTimersByTime(500);
 
-		expect(write.calls.allArgs()).toEqual([['| Loading... '], ['\n']]);
+		expect(write.mock.calls).toEqual([['| Loading... '], ['\n']]);
 		expect(clearLine).toHaveBeenCalledTimes(1);
 	});
 
@@ -116,22 +124,20 @@ describe('LoadingIndicator', () => {
 
 	it('should restart at the first frame after stopping', () => {
 		loadingIndicator.start('First');
-		jasmine.clock().tick(100);
+		vi.advanceTimersByTime(100);
 		loadingIndicator.stop();
 		loadingIndicator.start('Second');
 
 		expect(write).toHaveBeenCalledWith('/ First ');
-		expect(write.calls.mostRecent().args).toEqual(['| Second ']);
+		expect(write).toHaveBeenLastCalledWith('| Second ');
 	});
 
 	it('should not start twice while already running', () => {
 		loadingIndicator.start('Loading...');
 		loadingIndicator.start('Another message...');
-		jasmine.clock().tick(100);
+		vi.advanceTimersByTime(100);
 
-		expect(write.calls.allArgs()).toEqual([
-			['| Loading... '], ['/ Loading... '],
-		]);
+		expect(write.mock.calls).toEqual([['| Loading... '], ['/ Loading... ']]);
 	});
 
 	it('should not update or clear output when not running', () => {
@@ -149,31 +155,29 @@ describe('LoadingIndicator', () => {
 			frameDuration: 200,
 		});
 		loadingIndicator.start();
-		jasmine.clock().tick(199);
-		expect(write).toHaveBeenCalledOnceWith('a ');
-		jasmine.clock().tick(201);
-		expect(write.calls.allArgs()).toEqual([['a '], ['b '], ['a ']]);
+		vi.advanceTimersByTime(199);
+		expect(write).toHaveBeenCalledExactlyOnceWith('a ');
+		vi.advanceTimersByTime(201);
+		expect(write.mock.calls).toEqual([['a '], ['b '], ['a ']]);
 	});
 
 	it('should hide messages when showMessage is false', () => {
 		loadingIndicator = new LoadingIndicator({ showMessage: false });
 		loadingIndicator.start('Hidden');
 		loadingIndicator.updateMessage('Also hidden');
-		jasmine.clock().tick(100);
+		vi.advanceTimersByTime(100);
 
-		expect(write.calls.allArgs()).toEqual([['| '], ['| '], ['/ ']]);
+		expect(write.mock.calls).toEqual([['| '], ['| '], ['/ ']]);
 	});
 
 	it('should print plain messages for non-TTY output', () => {
 		Object.defineProperty(process.stdout, 'isTTY', { value: false });
 		loadingIndicator.start('Loading...');
-		jasmine.clock().tick(500);
+		vi.advanceTimersByTime(500);
 		loadingIndicator.updateMessage('Processing...');
 		loadingIndicator.stop(false);
 
-		expect(write.calls.allArgs()).toEqual([
-			['Loading...\n'], ['Processing...\n'],
-		]);
+		expect(write.mock.calls).toEqual([['Loading...\n'], ['Processing...\n']]);
 		expect(cursorTo).not.toHaveBeenCalled();
 		expect(clearLine).not.toHaveBeenCalled();
 		expect(moveCursor).not.toHaveBeenCalled();
@@ -184,7 +188,7 @@ describe('LoadingIndicator', () => {
 		loadingIndicator = new LoadingIndicator({ showMessage: false });
 		loadingIndicator.start('Hidden');
 		loadingIndicator.updateMessage('Also hidden');
-		jasmine.clock().tick(500);
+		vi.advanceTimersByTime(500);
 		loadingIndicator.stop();
 
 		expect(write).not.toHaveBeenCalled();
@@ -195,25 +199,27 @@ describe('LoadingIndicator', () => {
 			value: undefined,
 		});
 		loadingIndicator.start('Loading...');
-		jasmine.clock().tick(500);
+		vi.advanceTimersByTime(500);
 		loadingIndicator.stop();
 
-		expect(write).toHaveBeenCalledOnceWith('Loading...\n');
+		expect(write).toHaveBeenCalledExactlyOnceWith('Loading...\n');
 		expect(clearLine).not.toHaveBeenCalled();
 	});
 
 	it('should return operation results and stop the animation', async () => {
-		const operation = jasmine.createSpy('operation')
-			.and.returnValue(Promise.resolve('Result'));
+		const operation = vi
+			.fn<() => Promise<string>>()
+			.mockResolvedValue('Result');
 
 		const result = await loadingIndicator.runWithIndicator(
-			'Loading...', operation
+			'Loading...',
+			operation
 		);
-		jasmine.clock().tick(500);
+		vi.advanceTimersByTime(500);
 
 		expect(result).toBe('Result');
 		expect(operation).toHaveBeenCalledTimes(1);
-		expect(write).toHaveBeenCalledOnceWith('| Loading... ');
+		expect(write).toHaveBeenCalledExactlyOnceWith('| Loading... ');
 		expect(clearLine).toHaveBeenCalledTimes(2);
 	});
 
@@ -223,12 +229,12 @@ describe('LoadingIndicator', () => {
 			throw error;
 		};
 
-		await expectAsync(
+		await expect(
 			loadingIndicator.runWithIndicator('Loading...', operation)
-		).toBeRejectedWith(error);
-		jasmine.clock().tick(500);
+		).rejects.toBe(error);
+		vi.advanceTimersByTime(500);
 
-		expect(write).toHaveBeenCalledOnceWith('| Loading... ');
+		expect(write).toHaveBeenCalledExactlyOnceWith('| Loading... ');
 		expect(clearLine).toHaveBeenCalledTimes(2);
 	});
 
@@ -236,7 +242,7 @@ describe('LoadingIndicator', () => {
 		loadingIndicator = new LoadingIndicator({ clearOnStop: false });
 		await loadingIndicator.runWithIndicator('Loading...', async () => 'Result');
 
-		expect(write.calls.allArgs()).toEqual([['| Loading... '], ['\n']]);
+		expect(write.mock.calls).toEqual([['| Loading... '], ['\n']]);
 		expect(clearLine).toHaveBeenCalledTimes(1);
 	});
 });

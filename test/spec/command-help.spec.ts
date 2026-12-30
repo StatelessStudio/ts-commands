@@ -1,4 +1,5 @@
-import { MockConsole } from 'ts-jasmine-spies';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MockConsole } from '../mock/mock-console';
 import { MockCommand } from '../mock/mock-command';
 import { CommandHelp } from '../../src/command-help';
 import { CommandOption, OptionType } from '../../src/command-options';
@@ -27,6 +28,10 @@ describe('CommandHelp', () => {
 		mockCommand = new HelpTestCommand();
 		commandHelp = new CommandHelp(mockCommand);
 		mockConsole = new MockConsole();
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
 	});
 
 	it('should display the correct signature in showSignature', () => {
@@ -137,12 +142,12 @@ describe('CommandHelp', () => {
 	});
 
 	it('should call all helper methods in help', () => {
-		spyOn(commandHelp, 'showSignature').and.callThrough();
-		spyOn(commandHelp, 'showDescription').and.callThrough();
-		spyOn(commandHelp, 'showOptionsHeader').and.callThrough();
-		spyOn(commandHelp, 'showPositional').and.callThrough();
-		spyOn(commandHelp, 'showOptions').and.callThrough();
-		spyOn(commandHelp, 'footer').and.callThrough();
+		vi.spyOn(commandHelp, 'showSignature');
+		vi.spyOn(commandHelp, 'showDescription');
+		vi.spyOn(commandHelp, 'showOptionsHeader');
+		vi.spyOn(commandHelp, 'showPositional');
+		vi.spyOn(commandHelp, 'showOptions');
+		vi.spyOn(commandHelp, 'footer');
 
 		commandHelp.help();
 

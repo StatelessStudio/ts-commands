@@ -1,4 +1,4 @@
-import 'jasmine';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ArgumentParser } from '../../src';
 import { Command } from '../../src/command';
 import { OptionType } from '../../src/command-options';
@@ -155,13 +155,11 @@ describe('ArgumentParser', () => {
 
 	it('throws an error for invalid option alias', () => {
 		const args = ['-x'];
-		expect(() => parser.parse(args)).toThrowError(
-			'Invalid option alias: -x'
-		);
+		expect(() => parser.parse(args)).toThrowError('Invalid option alias: -x');
 	});
 
 	it('throws an error for missing positional argument', () => {
-		const args = [];
+		const args: string[] = [];
 		expect(() => parser.parse(args)).toThrowError(
 			'Missing positional arguments: input'
 		);

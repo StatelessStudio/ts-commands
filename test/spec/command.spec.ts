@@ -1,5 +1,5 @@
-import 'jasmine';
-import { MockConsole } from 'ts-jasmine-spies';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MockConsole } from '../mock/mock-console';
 import { MockCommand } from '../mock/mock-command';
 import { CommandOption, OptionType } from '../../src/command-options';
 
@@ -8,6 +8,10 @@ describe('Command', () => {
 
 	beforeEach(() => {
 		mockConsole = new MockConsole();
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
 	});
 
 	it('should initialize with default values', () => {

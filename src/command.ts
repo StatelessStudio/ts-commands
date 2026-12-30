@@ -6,7 +6,7 @@ import { CommandOption, defaultCommandOptions } from './command-options';
 import { HasDependencies } from 'hidi/has-dependencies';
 
 export abstract class Command implements HasDependencies {
-	public key: string;
+	public abstract key: string;
 	public description?: string;
 	public alias?: string;
 

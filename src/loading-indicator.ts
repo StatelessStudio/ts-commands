@@ -40,7 +40,7 @@ export class LoadingIndicator {
 		this.frameIndex = 0;
 		this.isInteractive = Boolean(
 			process.stdout.isTTY &&
-			process.stdout.cursorTo &&
+			(process.stdout as { cursorTo?: unknown }).cursorTo &&
 			process.stdout.clearLine
 		);
 

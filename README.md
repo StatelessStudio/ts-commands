@@ -146,3 +146,13 @@ Set `clearOnStop: false` to keep the final frame followed by a newline, or pass 
 ## Create Additional Commands
    1. Repeat "Creating Commands" section for each command
    2. Add each command in the `commands` of `CommandDispatcher`
+
+## Contributing
+
+- [Contributing Guide](./CONTRIBUTING.md)
+- [Setup Guide](./docs/contributing/setup.md)
+- [Development Guide](./docs/contributing/development.md)
+
+## License
+
+Licensed under the [MIT License](LICENSE.md).

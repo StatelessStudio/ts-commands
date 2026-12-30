@@ -2,58 +2,51 @@
 	"name": "ts-commands",
 	"version": "2.2.1",
 	"description": "ts-commands",
-	"private": "true",
-	"typescript-template": {
-		"base": "1.0.0",
-		"jasmine": "1.0.0",
-		"library": "1.0.0"
-	},
+	"author": "stateless-studio",
+	"license": "MIT",
+	"type": "module",
 	"scripts": {
-		"build": "tsc",
-		"start": "ts-node examples/dispatched/index.ts",
-		"test": "npm run lint && npm run build && nyc npm run test:run",
-		"test:run": "jasmine --config=jasmine.json",
-		"test:dev": "ts-node node_modules/jasmine/bin/jasmine --config=jasmine.dev.json",
-		"doc": "typedoc --out docs src",
-		"format": "prettier-eslint --write **/*.*",
-		"lint": "eslint .",
-		"lint:prod": "npm run lint -- --config=.eslintrc.prod.json",
-		"script": "ts-node scripts",
-		"publish": "npm run script -- publish"
+		"build": "vite build",
+		"dev": "vite build --watch",
+		"prepare": "npm run build",
+		"preview": "vite preview",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"lint": "eslint . --fix && prettier --write . --log-level warn",
+		"lint:check": "prettier --check . && eslint .",
+		"test": "npm run lint && npm run typecheck && npm run test:run",
+		"test:ci": "npm run lint:check && npm run typecheck && npm run test:run",
+		"test:dev": "vitest --ui --coverage",
+		"test:run": "vitest run --coverage"
+	},
+	"engines": {
+		"node": ">=22.0.0",
+		"npm": ">=10.8.2"
 	},
 	"dependencies": {
 		"hidi": "^2.2.0"
 	},
 	"devDependencies": {
-		"@istanbuljs/nyc-config-typescript": "^1.0.2",
-		"@types/jasmine": "^4.3.0",
-		"@types/node": "^18.11.9",
-		"@typescript-eslint/eslint-plugin": "^5.44.0",
-		"@typescript-eslint/parser": "^5.44.0",
-		"eslint": "^8.28.0",
-		"jasmine": "^4.5.0",
-		"nyc": "^15.1.0",
-		"prettier": "^2.8.0",
-		"prettier-eslint": "^15.0.1",
-		"prettier-eslint-cli": "^7.1.0",
-		"ts-jasmine-spies": "^1.0.0",
-		"ts-node": "^10.9.1",
-		"ts-packager": "^1.1.0",
-		"ts-script": "^1.0.0",
-		"ts-tiny-log": "^1.1.1",
-		"typedoc": "^0.23.21",
-		"typescript": "^4.9.3"
+		"@eslint/js": "^10.0.1",
+		"@types/node": "^22.19.17",
+		"@typescript-eslint/eslint-plugin": "^8.57.2",
+		"@typescript-eslint/parser": "^8.57.2",
+		"@vitest/coverage-v8": "^4.1.2",
+		"@vitest/ui": "^4.1.2",
+		"eslint": "^10.1.0",
+		"fast-glob": "^3.3.3",
+		"globals": "^17.6.0",
+		"prettier": "^3.8.1",
+		"prettier-plugin-brace-style": "^0.10.1",
+		"tsc-alias": "^1.9.2",
+		"terser": "^5.46.1",
+		"typescript": "^5.9.3",
+		"vite": "^8.0.9",
+		"vite-plugin-dts": "^4.5.4",
+		"vitest": "^4.1.2"
 	},
 	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/StatelessStudio/ts-commands.git"
+		"url": "https://github.com/StatelessStudio/ts-commands"
 	},
-	"author": "StatelessStudio",
-	"license": "MIT",
-	"bugs": {
-		"url": "https://github.com/StatelessStudio/ts-commands/issues"
-	},
-	"homepage": "https://github.com/StatelessStudio/ts-commands#readme",
 	"keywords": [
 		"typescript",
 		"commands",
@@ -63,5 +56,26 @@
 		"arguments",
 		"yargs",
 		"args"
+	],
+	"main": "./dist/src/index.cjs",
+	"module": "./dist/src/index.mjs",
+	"types": "./dist/src/index.d.ts",
+	"exports": {
+		"./package.json": "./package.json",
+		".": {
+			"types": "./dist/src/index.d.ts",
+			"import": "./dist/src/index.mjs",
+			"require": "./dist/src/index.cjs",
+			"default": "./dist/src/index.mjs"
+		},
+		"./*": {
+			"types": "./dist/src/*/index.d.ts",
+			"import": "./dist/src/*/index.mjs",
+			"require": "./dist/src/*/index.cjs",
+			"default": "./dist/src/*/index.mjs"
+		}
+	},
+	"files": [
+		"dist"
 	]
 }

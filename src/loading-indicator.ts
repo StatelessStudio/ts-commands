@@ -15,7 +15,7 @@ export interface LoadingIndicatorOptions {
 export class LoadingIndicator {
 	private isRunning = false;
 	private frameIndex = 0;
-	private intervalId?: NodeJS.Timeout;
+	private intervalId?: ReturnType<typeof setInterval>;
 	private message?: string;
 	private isInteractive = false;
 	private readonly options: Required<LoadingIndicatorOptions>;
@@ -40,7 +40,7 @@ export class LoadingIndicator {
 		this.frameIndex = 0;
 		this.isInteractive = Boolean(
 			process.stdout.isTTY &&
-			process.stdout.cursorTo &&
+			(process.stdout as { cursorTo?: unknown }).cursorTo &&
 			process.stdout.clearLine
 		);
 
@@ -104,12 +104,10 @@ export class LoadingIndicator {
 	private render(): void {
 		process.stdout.cursorTo(0);
 		process.stdout.clearLine(0);
-		const message = this.message && this.options.showMessage
-			? this.message + ' '
-			: '';
-		const frame = this.options.frames[
-			this.frameIndex % this.options.frames.length
-		];
+		const message =
+			this.message && this.options.showMessage ? this.message + ' ' : '';
+		const frame =
+			this.options.frames[this.frameIndex % this.options.frames.length];
 		process.stdout.write(frame + ' ' + message);
 	}
 

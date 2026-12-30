@@ -1,3 +1,5 @@
+/* eslint-disable no-console */
+
 import {
 	ArgumentError,
 	ArgumentParser,
@@ -14,7 +16,7 @@ export class CommandRunner {
 
 	public async invoke(args: string[]): Promise<void | number> {
 		let parsedArgs: ParsedArguments;
-		let result: number;
+		let result: number | undefined;
 
 		try {
 			parsedArgs = this.parseArgs(args);

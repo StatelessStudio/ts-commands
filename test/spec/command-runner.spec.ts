@@ -1,5 +1,5 @@
-import 'jasmine';
-import { MockConsole, MockExit } from 'ts-jasmine-spies';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MockConsole } from '../mock/mock-console';
 import { Command, CommandRunner } from '../../src';
 import { ArgumentParser, ParsedArguments } from '../../src/argument-parser';
 import { MockCommand } from '../mock/mock-command';
@@ -8,21 +8,30 @@ describe('CommandRunner', () => {
 	let command: Command;
 	let commandRunner: CommandRunner;
 	let mockConsole: MockConsole;
-	let mockExit: MockExit;
+	let mockExit: ReturnType<typeof mockProcessExit>;
+
+	function mockProcessExit() {
+		return vi
+			.spyOn(process, 'exit')
+			.mockImplementation(vi.fn<typeof process.exit>());
+	}
 
 	beforeEach(() => {
 		command = new MockCommand();
 		commandRunner = new CommandRunner(command);
 		mockConsole = new MockConsole();
-		mockExit = new MockExit();
+		mockExit = mockProcessExit();
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
 	});
 
 	it('should parse arguments using ArgumentParser', () => {
 		const args = ['arg1', 'arg2'];
-		const parseSpy = spyOn(
-			ArgumentParser.prototype,
-			'parse'
-		).and.returnValue({ parsed: true });
+		const parseSpy = vi
+			.spyOn(ArgumentParser.prototype, 'parse')
+			.mockReturnValue({ parsed: true });
 
 		const result = commandRunner['parseArgs'](args);
 
@@ -32,9 +41,7 @@ describe('CommandRunner', () => {
 
 	it('should invoke command handle method with args', async () => {
 		const parsedArgs: ParsedArguments = { args: 'arg1' };
-		const handleSpy = spyOn(command, 'handle').and.returnValue(
-			Promise.resolve(0)
-		);
+		const handleSpy = vi.spyOn(command, 'handle').mockResolvedValue(0);
 
 		const result = await commandRunner['handle'](parsedArgs);
 
@@ -52,56 +59,48 @@ describe('CommandRunner', () => {
 		await new CommandRunner(new MockCommandWithError()).invoke([]);
 
 		mockConsole.expectStderrContains('Error: Test error\n');
-		mockExit.expectExit(1);
+		expect(mockExit).toHaveBeenCalledWith(1);
 	});
 
 	it('should exit returning result from handle method', async () => {
-		const args = [];
-		const handleSpy = spyOn(command, 'handle').and.returnValue(
-			Promise.resolve(42)
-		);
+		const args: string[] = [];
+		const handleSpy = vi.spyOn(command, 'handle').mockResolvedValue(42);
 
 		await commandRunner.invoke(args);
 
 		expect(handleSpy).toHaveBeenCalledWith({});
-		mockExit.expectExit(42);
+		expect(mockExit).toHaveBeenCalledWith(42);
 	});
 
 	it('should exit 0 if the command handle returns void', async () => {
-		const args = [];
-		const handleSpy = spyOn(command, 'handle').and.returnValue(
-			Promise.resolve()
-		);
+		const args: string[] = [];
+		const handleSpy = vi.spyOn(command, 'handle').mockResolvedValue(undefined);
 
 		await commandRunner.invoke(args);
 
 		expect(handleSpy).toHaveBeenCalledWith({});
-		mockExit.expectExit(0);
+		expect(mockExit).toHaveBeenCalledWith(0);
 	});
 
 	it('should show help if argument error occurs', async () => {
 		const args = ['--invalid-arg'];
-		const showHelpSpy = spyOn(command, 'help');
+		const showHelpSpy = vi.spyOn(command, 'help').mockImplementation(() => {});
 
 		await commandRunner.invoke(args);
 
 		expect(showHelpSpy).toHaveBeenCalled();
 		mockConsole.expectStderr('Error: Invalid option key: --invalid-arg\n');
-		mockExit.expectExit(1);
+		expect(mockExit).toHaveBeenCalledWith(1);
 	});
 
 	it('can run standalone for single-command apps', async () => {
-		const handleSpy = spyOn(command, 'handle').and.returnValue(
-			Promise.resolve(0)
-		);
+		const handleSpy = vi.spyOn(command, 'handle').mockResolvedValue(0);
 
-		spyOn(commandRunner, 'parseArgs').and.returnValue({});
-		await commandRunner.run();
+		vi.spyOn(commandRunner, 'parseArgs').mockReturnValue({});
+		commandRunner.run();
 
-		// Wait for promise
-		await new Promise((resolve) => setTimeout(resolve, 1));
+		await vi.waitFor(() => expect(mockExit).toHaveBeenCalledWith(0));
 
 		expect(handleSpy).toHaveBeenCalled();
-		mockExit.expectExit(0);
 	});
 });

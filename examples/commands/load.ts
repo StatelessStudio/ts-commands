@@ -24,9 +24,7 @@ export class LoadCommand extends Command {
 		await indicator.runWithIndicator(
 			`Loading for ${seconds} seconds...`,
 			async () => {
-				await new Promise(resolve =>
-					setTimeout(resolve, seconds * 1000)
-				);
+				await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 			}
 		);
 		/* eslint-disable-next-line no-console */

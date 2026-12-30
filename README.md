@@ -7,9 +7,11 @@
 ## Usage
 
 ### Creating Commands
+
 Create a command file:
 
 `src/bin/greet-command.ts`
+
 ```typescript
 import { Command, OptionType, ParsedArguments } from 'ts-commands';
 
@@ -62,6 +64,7 @@ export class GreetCommand extends Command {
 If your app only needs one command (e.g. it only does one thing), you can use a singular style CLI:
 
 `src/bin/index.ts`
+
 ```typescript
 import { CommandRunner } from 'ts-commands';
 import { GreetCommand } from '../commands/greet';
@@ -76,6 +79,7 @@ Dispatched commands are useful for when you have multiple sub-commands in your C
 Create an index file to register your command(s):
 
 `src/bin/index.ts`
+
 ```typescript
 import { CommandDispatcher } from 'ts-commands';
 import { FarewellCommand } from './farewell';
@@ -95,6 +99,7 @@ First, install with `npm i ts-import-ts`
 Create your dispatcher:
 
 `src/bin/index.ts`
+
 ```typescript
 import { tsimportDirectory } from 'ts-import-ts';
 import { Command, CommandDispatcher } from 'ts-commands';
@@ -129,12 +134,9 @@ while an asynchronous operation runs:
 import { LoadingIndicator } from 'ts-commands/loading-indicator';
 
 const indicator = new LoadingIndicator();
-await indicator.runWithIndicator(
-	'Loading...',
-	async () => {
-		await new Promise(resolve => setTimeout(resolve, 1000));
-	}
-);
+await indicator.runWithIndicator('Loading...', async () => {
+	await new Promise((resolve) => setTimeout(resolve, 1000));
+});
 ```
 
 The message is required and must be provided as the first argument.
@@ -144,5 +146,16 @@ The spinner redraws on the current terminal line and stops automatically on succ
 Set `clearOnStop: false` to keep the final frame followed by a newline, or pass an explicit boolean to `stop()` to override that option.
 
 ## Create Additional Commands
-   1. Repeat "Creating Commands" section for each command
-   2. Add each command in the `commands` of `CommandDispatcher`
+
+1.  Repeat "Creating Commands" section for each command
+2.  Add each command in the `commands` of `CommandDispatcher`
+
+## Contributing
+
+- [Contributing Guide](./CONTRIBUTING.md)
+- [Setup Guide](./docs/contributing/setup.md)
+- [Development Guide](./docs/contributing/development.md)
+
+## License
+
+Licensed under the [MIT License](LICENSE.md).

@@ -1,7 +1,7 @@
 import { Command } from './command';
 import { CommandOption, OptionType } from './command-options';
 
-export type ArgumentValue = null | string | number | boolean;
+export type ArgumentValue = undefined | null | string | number | boolean;
 export type ParsedArguments = { [key: string]: ArgumentValue };
 export class ArgumentError extends Error {}
 
@@ -11,12 +11,12 @@ export class ArgumentParser {
 	constructor(protected command: Command) {}
 
 	public parse(args: string[]): ParsedArguments {
-		const matches = {};
+		const matches: Record<string, ArgumentValue> = {};
 
 		for (let i = 0; i < args.length; i++) {
 			const arg = args[i];
 			const { option, isPositional } = this.getOption(arg);
-			let outputValue: ArgumentValue = null;
+			let outputValue: ArgumentValue;
 
 			if (arg.includes('=')) {
 				// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -41,9 +41,7 @@ export class ArgumentParser {
 					i++;
 				}
 				else {
-					throw new ArgumentError(
-						`Missing value for argument: ${arg}`
-					);
+					throw new ArgumentError(`Missing value for argument: ${arg}`);
 				}
 			}
 
@@ -55,7 +53,6 @@ export class ArgumentParser {
 		const requiredPositionals: CommandOption[] = [];
 
 		for (const positional of this.command.positional) {
-			/* istanbul ignore else */
 			if (positional.default === undefined) {
 				requiredPositionals.push(positional);
 			}
@@ -65,10 +62,7 @@ export class ArgumentParser {
 		}
 
 		for (const option of this.command.options) {
-			if (
-				matches[option.key] === undefined &&
-				option.default !== undefined
-			) {
+			if (matches[option.key] === undefined && option.default !== undefined) {
 				matches[option.key] = option.default;
 			}
 		}
@@ -123,8 +117,7 @@ export class ArgumentParser {
 	}
 
 	protected getPositional(arg: string): CommandOption {
-		const positional =
-			this.command.positional[this.positionalIndex++] ?? null;
+		const positional = this.command.positional[this.positionalIndex++] ?? null;
 
 		if (!positional) {
 			throw new ArgumentError(`Invalid positional argument: ${arg}`);
@@ -152,8 +145,7 @@ export class ArgumentParser {
 	protected castOptionValue(
 		option: CommandOption,
 		value: ArgumentValue
-	): string | number | boolean {
-		/* istanbul ignore else */
+	): string | number | boolean | null | undefined {
 		if (option.type === OptionType.string) {
 			return value;
 		}
@@ -176,6 +168,8 @@ export class ArgumentParser {
 				return value;
 			}
 		}
+
+		return null;
 	}
 
 	protected validateOptionValue(
@@ -191,7 +185,7 @@ export class ArgumentParser {
 		}
 
 		if (!this.validateChoices(option, value)) {
-			const choices = option.choices.join(', ');
+			const choices: string = option.choices?.join(', ') ?? '';
 
 			throw new ArgumentError(
 				`Invalid choice for argument: ${option.key} (${value}). ` +
@@ -201,7 +195,6 @@ export class ArgumentParser {
 	}
 
 	protected isValid(option: CommandOption, value: ArgumentValue): boolean {
-		/* istanbul ignore else */
 		if (option.type === OptionType.string) {
 			return typeof value === 'string';
 		}
@@ -216,6 +209,8 @@ export class ArgumentParser {
 				value === undefined
 			);
 		}
+
+		return false;
 	}
 
 	protected validateChoices(

@@ -16,7 +16,7 @@ export class ArgumentParser {
 		for (let i = 0; i < args.length; i++) {
 			const arg = args[i];
 			const { option, isPositional } = this.getOption(arg);
-			let outputValue: ArgumentValue = null;
+			let outputValue: ArgumentValue;
 
 			if (arg.includes('=')) {
 				// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -41,9 +41,7 @@ export class ArgumentParser {
 					i++;
 				}
 				else {
-					throw new ArgumentError(
-						`Missing value for argument: ${arg}`
-					);
+					throw new ArgumentError(`Missing value for argument: ${arg}`);
 				}
 			}
 
@@ -65,10 +63,7 @@ export class ArgumentParser {
 		}
 
 		for (const option of this.command.options) {
-			if (
-				matches[option.key] === undefined &&
-				option.default !== undefined
-			) {
+			if (matches[option.key] === undefined && option.default !== undefined) {
 				matches[option.key] = option.default;
 			}
 		}
@@ -123,8 +118,7 @@ export class ArgumentParser {
 	}
 
 	protected getPositional(arg: string): CommandOption {
-		const positional =
-			this.command.positional[this.positionalIndex++] ?? null;
+		const positional = this.command.positional[this.positionalIndex++] ?? null;
 
 		if (!positional) {
 			throw new ArgumentError(`Invalid positional argument: ${arg}`);

@@ -1,3 +1,5 @@
+/* eslint-disable no-console */
+
 import * as readline from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 

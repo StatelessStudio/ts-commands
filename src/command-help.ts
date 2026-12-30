@@ -1,3 +1,5 @@
+/* eslint-disable no-console */
+
 import { Command } from './command';
 import { CommandOption, OptionType } from './command-options';
 

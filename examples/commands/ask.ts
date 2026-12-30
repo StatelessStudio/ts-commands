@@ -1,5 +1,6 @@
 import { Command, ParsedArguments } from '../../src';
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface Args extends ParsedArguments {}
 
 export class AskCommand extends Command {
@@ -10,6 +11,7 @@ export class AskCommand extends Command {
 
 	override options = [];
 
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	override async handle(_args: Args) {
 		const answer = await this.ask('What is your name? ');
 
